@@ -1,6 +1,7 @@
 import { isValidRate } from './gstCalculations.js';
 import { toScaled, SCALE } from './decimal.js';
 import { MAX_ITEMS_PER_INVOICE } from '../constants/index.js';
+import { maxItemsFor } from '../invoice/layout.js';
 
 export const GSTIN_REGEX = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -31,9 +32,9 @@ export function validateInvoice(form, computed, { invoices = [] } = {}) {
   if (form.customer?.gstin && !isValidGSTIN(form.customer.gstin)) errors.push('Customer GSTIN format is invalid.');
   if (!form.date) errors.push('Invoice date is required.');
   if (!form.items?.length) errors.push('Invoice must contain at least one jewellery item.');
-  // Each printed old gold/silver row takes the space of one item row.
+  // Old gold/silver details take space on the page; see invoice/layout.js.
   const oldRows = (computed.oldMetal || []).filter((l) => l.amountPaise > 0).length;
-  const maxItems = MAX_ITEMS_PER_INVOICE - oldRows;
+  const maxItems = Math.min(MAX_ITEMS_PER_INVOICE, maxItemsFor(oldRows));
   if (form.items?.length > maxItems)
     errors.push(
       `A single A4 invoice can hold at most ${maxItems} items${oldRows ? ' when old gold/silver is entered' : ''}.`,

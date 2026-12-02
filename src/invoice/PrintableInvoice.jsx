@@ -4,6 +4,7 @@ import { formatINR, formatWeight, formatPercent } from '../utils/currency.js';
 import { formatDate, formatDateTime } from '../utils/dateUtils.js';
 import { toScaled, formatScaled, SCALE } from '../utils/decimal.js';
 import { INVOICE_STATUS } from '../constants/index.js';
+import { ITEM_HEAD_MM, ITEM_ROW_MM, ITEM_FOOT_MM, itemsAreaMm, summaryHeightMm } from './layout.js';
 
 /** Column widths in mm (sum = 194 mm frame width), matching the reference invoice. */
 const COLS = [
@@ -22,24 +23,9 @@ const COLS = [
   { key: 'total', label: ['Total Amount'], w: 21 },
 ];
 
-const AREA_MM = 126;
-const HEAD_MM = 6;
-const ROW_MM = 7.5;
-const FOOT_MM = 5;
-const OLD_HEAD_MM = 5;
-const OLD_ROW_MM = 4.6;
-
-/** Old gold / silver details table (sum = 194 mm). */
-const OLD_COLS = [
-  { key: 'part', label: 'Old Gold / Silver Details', w: 64 },
-  { key: 'gross', label: 'Gross Wt', w: 17 },
-  { key: 'less', label: 'Less Wt', w: 15 },
-  { key: 'net', label: 'Net Wt', w: 17 },
-  { key: 'touch', label: 'Touch %', w: 14 },
-  { key: 'fine', label: 'Fine Wt', w: 17 },
-  { key: 'rate', label: 'Rate', w: 22 },
-  { key: 'amount', label: 'Amount', w: 28 },
-];
+const HEAD_MM = ITEM_HEAD_MM;
+const ROW_MM = ITEM_ROW_MM;
+const FOOT_MM = ITEM_FOOT_MM;
 
 function makingText(item, line) {
   if (item.makingType === 'percent') {
@@ -75,8 +61,9 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
   const lines = invoice.lines || [];
   const dateFmt = shop.dateFormat || 'dd-MM-yyyy';
   const oldLines = (t.oldMetal || []).filter((l) => l.amountPaise > 0);
-  const oldBlockMm = oldLines.length ? OLD_HEAD_MM + oldLines.length * OLD_ROW_MM : 0;
-  const fillerMm = Math.max(AREA_MM - HEAD_MM - FOOT_MM - items.length * ROW_MM - oldBlockMm - (oldBlockMm ? 0.6 : 0), 0);
+  const areaMm = itemsAreaMm(oldLines.length);
+  const summaryMm = summaryHeightMm(oldLines.length);
+  const fillerMm = Math.max(areaMm - HEAD_MM - FOOT_MM - items.length * ROW_MM - 0.4, 0);
 
   const intra = t.taxMode !== 'inter';
   const stamp = sample
@@ -130,9 +117,9 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
         </section>
 
         {/* 3. Items */}
-        <section className="inv-items-area">
+        <section className="inv-items-area" style={{ flexBasis: `${areaMm}mm` }}>
           <Watermark mode={b.watermarkMode} text={b.monogramText} name={b.name} logoDataUrl={logoDataUrl} />
-          <table className="inv-items" style={{ height: `${AREA_MM - oldBlockMm}mm` }}>
+          <table className="inv-items">
             <colgroup>
               {COLS.map((col) => <col key={col.key} style={{ width: `${((col.w / 194) * 100).toFixed(3)}%` }} />)}
             </colgroup>
@@ -187,37 +174,10 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
               </tr>
             </tfoot>
           </table>
-          {oldLines.length > 0 && (
-            <table className="inv-old">
-              <colgroup>
-                {OLD_COLS.map((col) => <col key={col.key} style={{ width: `${((col.w / 194) * 100).toFixed(3)}%` }} />)}
-              </colgroup>
-              <thead>
-                <tr>{OLD_COLS.map((col) => <th key={col.key}>{col.label}</th>)}</tr>
-              </thead>
-              <tbody>
-                {oldLines.map((l) => (
-                  <tr key={l.key}>
-                    <td className="part">
-                      <b>{l.direction === 'add' ? 'Add' : 'Less'}: {l.label}</b>
-                      {l.description ? ` – ${l.description}` : ''}
-                    </td>
-                    <td className="n">{l.grossMg ? formatWeight(l.grossMg) : ''}</td>
-                    <td className="n">{l.lessMg ? formatWeight(l.lessMg) : ''}</td>
-                    <td className="n">{l.netMg ? formatWeight(l.netMg) : ''}</td>
-                    <td className="n">{l.touchScaled ? formatScaled(l.touchScaled, SCALE.FINENESS) : ''}</td>
-                    <td className="n">{l.touchScaled ? formatWeight(l.fineMg) : ''}</td>
-                    <td className="n">{l.ratePaise ? formatINR(l.ratePaise) : ''}</td>
-                    <td className="n strong">{l.direction === 'add' ? '' : '-'}{formatINR(l.amountPaise)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
         </section>
 
         {/* 4. Summary */}
-        <section className="inv-summary">
+        <section className="inv-summary" style={{ flexBasis: `${summaryMm}mm` }}>
           <div className="inv-sum-left">
             <div className="inv-box-title">Invoice Value In (Words)</div>
             <div className="body">
@@ -227,6 +187,25 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
                 <b>EWay Bill Date &amp; Time</b> : {invoice.ewayBillDateTime ? formatDateTime(invoice.ewayBillDateTime, `${dateFmt} hh:mm a`) : ''}
               </div>
               {invoice.notes ? <div className="inv-notes">{invoice.notes}</div> : null}
+              {oldLines.map((l) => (
+                <div className="inv-om" key={l.key}>
+                  <div className="om-head">
+                    <span>
+                      <b>{l.direction === 'add' ? 'Add' : 'Less'}: {l.label}</b>
+                      {l.description ? ` – ${l.description}` : ''}
+                    </span>
+                    <b className="om-amt">{l.direction === 'add' ? '' : '-'}{formatINR(l.amountPaise)}</b>
+                  </div>
+                  <div className="om-grid">
+                    <span><i>Gross</i>{l.grossMg ? formatWeight(l.grossMg) : '—'}</span>
+                    <span><i>Less</i>{l.lessMg ? formatWeight(l.lessMg) : '—'}</span>
+                    <span><i>Net</i>{l.netMg ? formatWeight(l.netMg) : '—'}</span>
+                    <span><i>Touch</i>{l.touchScaled ? `${formatScaled(l.touchScaled, SCALE.FINENESS)}%` : '—'}</span>
+                    <span><i>Fine</i>{l.touchScaled ? formatWeight(l.fineMg) : '—'}</span>
+                    <span><i>Rate</i>{l.ratePaise ? formatINR(l.ratePaise) : '—'}</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
           <div className="inv-sum-mid">

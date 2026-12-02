@@ -51,11 +51,15 @@ const cases = [
       silver: { direction: 'add', description: 'Old payal', grossWt: '100.000', lessWt: '', touch: '', rate: '90', amount: '' },
     },
   }),
-  invoice('inv_max_old', 163, Array.from({ length: 12 }, (_, i) => item(i)), {
+  invoice('inv_max_old', 163, Array.from({ length: 13 }, (_, i) => item(i)), {
     oldMetal: {
       gold: { direction: 'less', description: 'Old bangles', grossWt: '20.000', lessWt: '0.250', touch: '91.60', rate: '13000', amount: '' },
       silver: { direction: 'less', description: 'Old silver', grossWt: '250', lessWt: '5', touch: '92.5', rate: '95', amount: '' },
     },
+  }),
+  invoice('inv_max_old1', 164, Array.from({ length: 14 }, (_, i) => item(i)), {
+    notes: 'Old Gold & Silver Purchase',
+    oldMetal: { gold: { direction: 'less', description: 'Old necklace', grossWt: '25.500', lessWt: '1.200', touch: '88', rate: '13100', amount: '' }, silver: {} },
   }),
   invoice('inv_max', 159, Array.from({ length: 14 }, (_, i) => item(i))),
   invoice('inv_igst', 160, [item(0), item(1, { metal: 'Silver', purity: 'Silver 925', fineness: '92.50', description: 'Silver Payal', rate: '95', grossWt: '120.500' })], {
