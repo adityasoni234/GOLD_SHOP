@@ -243,3 +243,23 @@ test('WhatsApp thank-you message fills placeholders', async () => {
   assert.ok(msg.includes('Invoice No. 158, dated 18-11-2026'));
   assert.equal(thankYouMessage(inv, 'Hi {customer}, {amount} {unknown}'), 'Hi MANJU LODHA, ₹1,69,780.00 {unknown}');
 });
+
+test('old gold with all parameters: gross - less = net, touch % gives fine weight, fine x rate', async () => {
+  const { calculateOldMetal } = await import('../src/utils/calculations.js');
+  const r = calculateOldMetal({
+    gold: { direction: 'less', description: 'Old chain', grossWt: '12.500', lessWt: '0.500', touch: '80', rate: '12000', amount: '' },
+    silver: { direction: 'add', grossWt: '100', lessWt: '', touch: '', rate: '90', amount: '' },
+  });
+  const [g, s] = r.lines;
+  assert.equal(g.netMg, 12000);
+  assert.equal(g.fineMg, 9600); // 12.000 g x 80 %
+  assert.equal(g.amountPaise, 11520000); // 9.600 g x 12,000 = 1,15,200.00
+  assert.equal(g.description, 'Old chain');
+  assert.equal(s.fineMg, 100000); // no touch: net weight used
+  assert.equal(s.amountPaise, 900000); // 100 g x 90 = 9,000.00
+  assert.equal(r.netPaise, -11520000 + 900000);
+  assert.deepEqual(r.errors, []);
+
+  const bad = calculateOldMetal({ gold: { grossWt: '5', lessWt: '6', touch: '120', rate: '100' }, silver: {} });
+  assert.equal(bad.errors.length, 2);
+});

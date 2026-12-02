@@ -31,8 +31,13 @@ export function validateInvoice(form, computed, { invoices = [] } = {}) {
   if (form.customer?.gstin && !isValidGSTIN(form.customer.gstin)) errors.push('Customer GSTIN format is invalid.');
   if (!form.date) errors.push('Invoice date is required.');
   if (!form.items?.length) errors.push('Invoice must contain at least one jewellery item.');
-  if (form.items?.length > MAX_ITEMS_PER_INVOICE)
-    errors.push(`A single A4 invoice can hold at most ${MAX_ITEMS_PER_INVOICE} items.`);
+  // Each printed old gold/silver row takes the space of one item row.
+  const oldRows = (computed.oldMetal || []).filter((l) => l.amountPaise > 0).length;
+  const maxItems = MAX_ITEMS_PER_INVOICE - oldRows;
+  if (form.items?.length > maxItems)
+    errors.push(
+      `A single A4 invoice can hold at most ${maxItems} items${oldRows ? ' when old gold/silver is entered' : ''}.`,
+    );
 
   computed.lines.forEach((line, i) => {
     Object.values(line.errors).forEach((msg) => errors.push(`Item ${i + 1}: ${msg}.`));

@@ -54,10 +54,17 @@
 .sticky-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* old gold / silver */
-.old-metal-row { display: grid; grid-template-columns: 90px auto 1fr 1fr 1fr 120px; gap: 10px; align-items: end; }
-.old-metal-row + .old-metal-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
-.old-metal-label { padding-bottom: 8px; color: var(--brown); }
-.old-metal-effect { padding-bottom: 8px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.old-metal-block + .old-metal-block { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-soft); }
+.old-metal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; color: var(--brown); }
+.old-metal-effect { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .old-metal-effect.less { color: var(--danger); }
 .old-metal-effect.add { color: var(--success); }
-@media (max-width: 900px) { .old-metal-row { grid-template-columns: 1fr 1fr; } }
+.old-metal-grid { display: grid; gap: 8px 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.old-metal-grid .desc { grid-column: span 4; }
+.old-metal-grid .field > label { font-size: 10.5px; white-space: nowrap; }
+.old-metal-grid .input { height: 32px; font-size: 13px; }
+.card-body:has(.old-metal-block) { container-type: inline-size; }
+@container (min-width: 900px) {
+  .old-metal-grid { grid-template-columns: 2fr repeat(7, minmax(0, 1fr)); }
+  .old-metal-grid .desc { grid-column: auto; }
+}

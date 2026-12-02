@@ -100,6 +100,7 @@
 .inv-items-area {
   flex: 0 0 126mm;
   position: relative;
+  overflow: hidden;
   border-top: 0.25mm solid var(--inv-line);
 }
 .inv-items {
@@ -146,6 +147,40 @@
   vertical-align: middle;
   border-top: 0.25mm solid var(--inv-line-soft);
 }
+
+/* Old gold / silver details: last block of the item area */
+.inv-old {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border-top: 0.25mm solid var(--inv-line);
+}
+.inv-old th {
+  height: 5mm;
+  font-size: 6.2pt;
+  font-weight: 700;
+  text-align: right;
+  padding: 0 1mm;
+  border-left: 0.2mm solid var(--inv-line-soft);
+  border-bottom: 0.2mm solid var(--inv-line-soft);
+  background: rgba(255, 255, 255, 0.85);
+}
+.inv-old th:first-child { text-align: left; border-left: none; }
+.inv-old td {
+  height: 4.6mm;
+  font-size: 7.2pt;
+  padding: 0 1mm;
+  border-left: 0.2mm solid var(--inv-line-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.85);
+}
+.inv-old td:first-child { border-left: none; }
+.inv-old td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.inv-old td.strong { font-weight: 700; }
 
 /* Central watermark sits behind the table */
 .inv-watermark {

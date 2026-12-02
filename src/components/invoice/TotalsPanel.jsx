@@ -34,7 +34,7 @@ export default function TotalsPanel({ computed, paidPaise = 0 }) {
           </div>
         ))}
         <div className="line"><span>Round Off</span><span>{formatINR(t.roundOffPaise)}</span></div>
-        <div className="line grand"><span>Gross Amount</span><span>₹{formatINR(t.grossPaise)}</span></div>
+        <div className="line grand"><span>Gross Amount</span><span>{formatINR(t.grossPaise, { symbol: true })}</span></div>
         <div className="words">{amountToIndianWords(t.grossPaise)}</div>
         {paidPaise > 0 && (
           <>

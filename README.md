@@ -39,6 +39,12 @@ The printed invoice is a fixed 210 × 297 mm canvas built to match the reference
 If your printer shifts the page, open *Settings → Invoice & print → Print alignment test* and adjust the top/left offsets.
 One invoice holds up to **14 items** so it always fits on one page.
 
+## Old gold / old silver
+
+On the invoice form, enter the old gold or silver taken from the customer (**Cut off**) or added to the bill (**Add on**): particulars, Gross Wt, Less Wt, Touch % and Rate.
+Net Wt = Gross − Less. With a Touch %, Fine Wt = Net × Touch % and the rate is per gram of fine metal; without it, the rate is per gram of net weight. You can also type the amount directly.
+The full details print in a table at the end of the bill, and the amount is applied **after GST**: it changes the amount payable, never the taxable value.
+
 ## WhatsApp
 
 - **Send bill on WhatsApp** (invoice page, All Invoices rows, after saving, and offered automatically after printing) creates the A4 bill as a PDF and sends it with a thank-you message (editable in *Settings → Invoice & print*).

@@ -181,38 +181,72 @@ export const OLD_METALS = Object.freeze([
   { key: 'silver', label: 'Old Silver' },
 ]);
 
-export const emptyOldMetal = () => ({
-  gold: { direction: 'less', weight: '', rate: '', amount: '' },
-  silver: { direction: 'less', weight: '', rate: '', amount: '' },
+const emptyOldMetalEntry = () => ({
+  direction: 'less',
+  description: '',
+  grossWt: '',
+  lessWt: '',
+  touch: '',
+  rate: '',
+  amount: '',
 });
+
+export const emptyOldMetal = () => ({ gold: emptyOldMetalEntry(), silver: emptyOldMetalEntry() });
+
+const FINENESS_FULL = 100 * 10 ** SCALE.FINENESS; // 100.00 % -> 10000
 
 /**
  * Old gold / old silver taken from (or added for) the customer.
- * Amount = weight x rate when both are entered, otherwise the amount typed in.
- * direction 'less' deducts from the bill, 'add' adds to it.
+ *
+ *   Net Wt   = Gross Wt - Less Wt (dust, stones, wax ...)
+ *   Fine Wt  = Net Wt x Touch % / 100          (only when Touch % is entered)
+ *   Amount   = Fine Wt x Rate  (Touch entered: rate per gram of fine metal)
+ *            = Net Wt  x Rate  (no Touch: rate per gram of net weight)
+ *            = amount typed in (when weight or rate is missing)
+ *
+ * direction 'less' cuts the amount off the bill, 'add' adds it on.
+ * Older invoices stored a single `weight`; it is read as the gross weight.
  */
 export function calculateOldMetal(oldMetal) {
   const errors = [];
+  const filled = (v) => String(v ?? '').trim() !== '';
   const lines = OLD_METALS.map(({ key, label }) => {
     const e = oldMetal?.[key] || {};
-    const hasWeight = String(e.weight ?? '').trim() !== '';
-    const hasRate = String(e.rate ?? '').trim() !== '';
-    const hasAmount = String(e.amount ?? '').trim() !== '';
-    const weightMg = toScaled(e.weight, SCALE.WEIGHT);
-    const ratePaise = toScaled(e.rate, SCALE.MONEY);
-    if (hasWeight && !(parseScaled(e.weight, SCALE.WEIGHT) >= 0)) errors.push(`${label}: weight is invalid.`);
+    const grossRaw = filled(e.grossWt) ? e.grossWt : e.weight;
+    const hasGross = filled(grossRaw);
+    const hasRate = filled(e.rate);
+    const hasTouch = filled(e.touch);
+
+    if (hasGross && !(parseScaled(grossRaw, SCALE.WEIGHT) >= 0)) errors.push(`${label}: gross weight is invalid.`);
+    if (filled(e.lessWt) && !(parseScaled(e.lessWt, SCALE.WEIGHT) >= 0)) errors.push(`${label}: less weight is invalid.`);
     if (hasRate && !(parseScaled(e.rate, SCALE.MONEY) >= 0)) errors.push(`${label}: rate is invalid.`);
-    if (!(hasWeight && hasRate) && hasAmount && !(parseScaled(e.amount, SCALE.MONEY) >= 0))
-      errors.push(`${label}: amount is invalid.`);
-    const computed = hasWeight && hasRate;
-    const amountPaise = Math.max(computed ? mulDivRound(weightMg, ratePaise, MG_PER_GRAM) : toScaled(e.amount, SCALE.MONEY), 0);
+    const touch = parseScaled(e.touch, SCALE.FINENESS);
+    if (hasTouch && !(touch > 0 && touch <= FINENESS_FULL)) errors.push(`${label}: touch % must be between 0 and 100.`);
+
+    const grossMg = Math.max(toScaled(grossRaw, SCALE.WEIGHT), 0);
+    const lessMg = Math.max(toScaled(e.lessWt, SCALE.WEIGHT), 0);
+    if (lessMg > grossMg) errors.push(`${label}: less weight cannot be more than gross weight.`);
+    const netMg = Math.max(grossMg - lessMg, 0);
+    const touchScaled = hasTouch && touch > 0 && touch <= FINENESS_FULL ? touch : 0;
+    const fineMg = touchScaled ? mulDivRound(netMg, touchScaled, FINENESS_FULL) : netMg;
+    const ratePaise = Math.max(toScaled(e.rate, SCALE.MONEY), 0);
+
+    const computed = hasGross && hasRate;
+    if (!computed && filled(e.amount) && !(parseScaled(e.amount, SCALE.MONEY) >= 0)) errors.push(`${label}: amount is invalid.`);
+    const amountPaise = Math.max(computed ? mulDivRound(fineMg, ratePaise, MG_PER_GRAM) : toScaled(e.amount, SCALE.MONEY), 0);
     const direction = e.direction === 'add' ? 'add' : 'less';
     return {
       key,
       label,
+      description: String(e.description || '').trim(),
       direction,
-      weightMg: Math.max(weightMg, 0),
-      ratePaise: Math.max(ratePaise, 0),
+      grossMg,
+      lessMg,
+      netMg,
+      touchScaled,
+      fineMg,
+      weightMg: fineMg, // weight the amount is based on
+      ratePaise,
       computed,
       amountPaise,
       signedPaise: direction === 'add' ? amountPaise : -amountPaise,

@@ -47,8 +47,14 @@ const cases = [
   invoice('inv_one', 158, [item(0, { description: 'Necklace Set 22k', pcs: '3', grossWt: '11.880', stoneWt: '', huid: '00', makingType: 'percent', makingValue: '9.25', additionalValue: '' })]),
   invoice('inv_oldmetal', 162, [item(0, { description: 'Necklace Set 22k', pcs: '3', grossWt: '11.880', stoneWt: '', huid: '00', makingType: 'percent', makingValue: '9.25', additionalValue: '' })], {
     oldMetal: {
-      gold: { direction: 'less', weight: '5.250', rate: '11500', amount: '' },
-      silver: { direction: 'less', weight: '', rate: '', amount: '2500' },
+      gold: { direction: 'less', description: 'Old chain + ring', grossWt: '12.500', lessWt: '0.500', touch: '80', rate: '12000', amount: '' },
+      silver: { direction: 'add', description: 'Old payal', grossWt: '100.000', lessWt: '', touch: '', rate: '90', amount: '' },
+    },
+  }),
+  invoice('inv_max_old', 163, Array.from({ length: 12 }, (_, i) => item(i)), {
+    oldMetal: {
+      gold: { direction: 'less', description: 'Old bangles', grossWt: '20.000', lessWt: '0.250', touch: '91.60', rate: '13000', amount: '' },
+      silver: { direction: 'less', description: 'Old silver', grossWt: '250', lessWt: '5', touch: '92.5', rate: '95', amount: '' },
     },
   }),
   invoice('inv_max', 159, Array.from({ length: 14 }, (_, i) => item(i))),
@@ -113,7 +119,7 @@ async function main() {
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${inv.id.padEnd(13)} items=${String(inv.items.length).padStart(2)}  pages=${pages}  size=${box.slice(2).map((n) => n.toFixed(1)).join('x')}pt  ${file}`);
     }
     // WhatsApp / Download PDF export (generated in the browser by src/invoice/invoicePdf.js)
-    for (const inv of cases.filter((x) => ['inv_oldmetal', 'inv_max'].includes(x.id))) {
+    for (const inv of cases.filter((x) => ['inv_oldmetal', 'inv_max_old'].includes(x.id))) {
       await go(`${APP}/invoices/${inv.id}`);
       const { result } = await c.send('Runtime.evaluate', {
         awaitPromise: true,

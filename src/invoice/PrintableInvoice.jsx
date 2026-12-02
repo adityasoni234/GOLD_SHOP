@@ -2,7 +2,7 @@ import './invoice-print.css';
 import Watermark from './Watermark.jsx';
 import { formatINR, formatWeight, formatPercent } from '../utils/currency.js';
 import { formatDate, formatDateTime } from '../utils/dateUtils.js';
-import { toScaled, SCALE } from '../utils/decimal.js';
+import { toScaled, formatScaled, SCALE } from '../utils/decimal.js';
 import { INVOICE_STATUS } from '../constants/index.js';
 
 /** Column widths in mm (sum = 194 mm frame width), matching the reference invoice. */
@@ -26,6 +26,20 @@ const AREA_MM = 126;
 const HEAD_MM = 6;
 const ROW_MM = 7.5;
 const FOOT_MM = 5;
+const OLD_HEAD_MM = 5;
+const OLD_ROW_MM = 4.6;
+
+/** Old gold / silver details table (sum = 194 mm). */
+const OLD_COLS = [
+  { key: 'part', label: 'Old Gold / Silver Details', w: 64 },
+  { key: 'gross', label: 'Gross Wt', w: 17 },
+  { key: 'less', label: 'Less Wt', w: 15 },
+  { key: 'net', label: 'Net Wt', w: 17 },
+  { key: 'touch', label: 'Touch %', w: 14 },
+  { key: 'fine', label: 'Fine Wt', w: 17 },
+  { key: 'rate', label: 'Rate', w: 22 },
+  { key: 'amount', label: 'Amount', w: 28 },
+];
 
 function makingText(item, line) {
   if (item.makingType === 'percent') {
@@ -60,7 +74,9 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
   const items = invoice.items || [];
   const lines = invoice.lines || [];
   const dateFmt = shop.dateFormat || 'dd-MM-yyyy';
-  const fillerMm = Math.max(AREA_MM - HEAD_MM - FOOT_MM - items.length * ROW_MM, 0);
+  const oldLines = (t.oldMetal || []).filter((l) => l.amountPaise > 0);
+  const oldBlockMm = oldLines.length ? OLD_HEAD_MM + oldLines.length * OLD_ROW_MM : 0;
+  const fillerMm = Math.max(AREA_MM - HEAD_MM - FOOT_MM - items.length * ROW_MM - oldBlockMm - (oldBlockMm ? 0.6 : 0), 0);
 
   const intra = t.taxMode !== 'inter';
   const stamp = sample
@@ -116,7 +132,7 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
         {/* 3. Items */}
         <section className="inv-items-area">
           <Watermark mode={b.watermarkMode} text={b.monogramText} name={b.name} logoDataUrl={logoDataUrl} />
-          <table className="inv-items">
+          <table className="inv-items" style={{ height: `${AREA_MM - oldBlockMm}mm` }}>
             <colgroup>
               {COLS.map((col) => <col key={col.key} style={{ width: `${((col.w / 194) * 100).toFixed(3)}%` }} />)}
             </colgroup>
@@ -171,6 +187,33 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
               </tr>
             </tfoot>
           </table>
+          {oldLines.length > 0 && (
+            <table className="inv-old">
+              <colgroup>
+                {OLD_COLS.map((col) => <col key={col.key} style={{ width: `${((col.w / 194) * 100).toFixed(3)}%` }} />)}
+              </colgroup>
+              <thead>
+                <tr>{OLD_COLS.map((col) => <th key={col.key}>{col.label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {oldLines.map((l) => (
+                  <tr key={l.key}>
+                    <td className="part">
+                      <b>{l.direction === 'add' ? 'Add' : 'Less'}: {l.label}</b>
+                      {l.description ? ` – ${l.description}` : ''}
+                    </td>
+                    <td className="n">{l.grossMg ? formatWeight(l.grossMg) : ''}</td>
+                    <td className="n">{l.lessMg ? formatWeight(l.lessMg) : ''}</td>
+                    <td className="n">{l.netMg ? formatWeight(l.netMg) : ''}</td>
+                    <td className="n">{l.touchScaled ? formatScaled(l.touchScaled, SCALE.FINENESS) : ''}</td>
+                    <td className="n">{l.touchScaled ? formatWeight(l.fineMg) : ''}</td>
+                    <td className="n">{l.ratePaise ? formatINR(l.ratePaise) : ''}</td>
+                    <td className="n strong">{l.direction === 'add' ? '' : '-'}{formatINR(l.amountPaise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </section>
 
         {/* 4. Summary */}
@@ -212,7 +255,6 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
                   <tr className="adj" key={l.key}>
                     <td>
                       {l.direction === 'add' ? 'Add' : 'Less'}: {l.label}
-                      {l.weightMg ? <small> {formatWeight(l.weightMg)}g</small> : null}
                     </td>
                     <td className="n">{l.direction === 'add' ? '' : '-'}{formatINR(l.amountPaise)}</td>
                   </tr>
