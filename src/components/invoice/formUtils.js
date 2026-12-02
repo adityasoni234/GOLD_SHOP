@@ -44,6 +44,7 @@ export function emptyItem(settings, getTodayRate) {
     makingValue: j.defaultMakingValue || '',
     additionalType: j.defaultAdditionalType || 'fixed',
     additionalValue: '',
+    discountRupees: '', // ₹ off the making charge (converted to % for % making)
   };
 }
 

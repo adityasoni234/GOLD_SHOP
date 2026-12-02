@@ -1,6 +1,15 @@
 import { formatINR, formatWeight, formatPercent } from '../../utils/currency.js';
 import { amountToIndianWords } from '../../utils/numberToWords.js';
 
+/** "₹3,000.00 = 1.9884% off making" (one item) or "₹5,000.00 on 2 items". */
+export function discountDetail(t) {
+  const lines = (t.lines || []).filter((l) => l.makingDiscountPaise > 0);
+  const rupees = t.discountRupeesPaise ? `₹${formatINR(t.discountRupeesPaise)}` : '';
+  if (t.discountScaled) return `${rupees ? `${rupees} = ` : ''}${formatPercent(t.discountScaled)}% off making`;
+  if (lines.length === 1 && lines[0].discountPctScaled) return `${rupees} = ${formatPercent(lines[0].discountPctScaled)}% off making`;
+  return `${rupees}${lines.length > 1 ? ` on ${lines.length} items` : ''}`;
+}
+
 /** Live calculation summary shown beside the invoice form. */
 export default function TotalsPanel({ computed, undiscounted = null, paidPaise = 0 }) {
   const t = computed;
@@ -19,10 +28,7 @@ export default function TotalsPanel({ computed, undiscounted = null, paidPaise =
             <div className="line discount-line">
               <span>
                 Discount
-                <small>
-                  {t.discountRupeesPaise ? `₹${formatINR(t.discountRupeesPaise)} = ` : ''}
-                  {formatPercent(t.discountScaled)}% off making
-                </small>
+                <small>{discountDetail(t)}</small>
               </span>
               <span>−₹{formatINR(t.makingDiscountPaise)}</span>
             </div>

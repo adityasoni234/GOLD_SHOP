@@ -13,7 +13,8 @@ import A4Preview from '../invoice/A4Preview.jsx';
 import PrintPortal from '../invoice/PrintPortal.jsx';
 import { printInvoice } from '../invoice/printInvoice.js';
 import { listAuditLogs } from '../services/auditService.js';
-import { formatINR, formatPercent } from '../utils/currency.js';
+import { formatINR } from '../utils/currency.js';
+import { discountDetail } from '../components/invoice/TotalsPanel.jsx';
 import { formatDate, formatDateTime } from '../utils/dateUtils.js';
 import { INVOICE_STATUS } from '../constants/index.js';
 
@@ -204,7 +205,7 @@ export default function InvoiceDetails() {
                 {t.makingDiscountPaise > 0 && (
                   <div className="num" style={{ color: 'var(--success)' }}>
                     Making discount: −₹{formatINR(t.makingDiscountPaise)}
-                    {t.discountScaled ? ` (${t.discountRupeesPaise ? `₹${formatINR(t.discountRupeesPaise)} = ` : ''}${formatPercent(t.discountScaled)}% off making)` : ''} — already deducted from making
+                    {` (${discountDetail({ ...t, lines: invoice.lines })})`} — already deducted from making
                   </div>
                 )}
                 <div className="num">

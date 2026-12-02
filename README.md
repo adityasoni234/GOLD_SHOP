@@ -41,9 +41,12 @@ One invoice holds up to **14 items** so it always fits on one page.
 
 ## Discount on making charges
 
-Enter the discount in **₹** on the invoice form. The app divides it by the gold/silver value of the items charged with % making, and takes that percentage off each item's making %. The bill's Making column prints the reduced percentage.
-For example, ₹3,000 on ₹1,50,876 of gold is 1.9884%, so 12% making prints as **10.0116%**.
-The percentage is kept to 4 decimals so the discount matches the ₹ entered to within a few paise. Items with ₹/g or fixed making are not changed. The discount applies **before GST**.
+Each item has a **Discount ₹** box next to **Making**. Type the discount in rupees and the making charge updates immediately:
+- **% making:** ₹ ÷ the item's gold/silver value gives a %, which comes off the making %. For example, ₹3,000 on ₹1,50,876 is 1.9884%, so 12% becomes **10.0116%**.
+- **₹/g making:** ₹ ÷ net weight comes off the rate per gram (₹300 on 6 g: ₹450/g becomes ₹400/g).
+- **Fixed making:** the ₹ amount comes off directly.
+
+The bill has no discount line; the Making column simply prints the updated value. The discount applies **before GST**. The calculation summary on the billing screen shows the discount and the customer's total saving including GST.
 
 ## Old gold / old silver
 

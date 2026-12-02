@@ -158,6 +158,35 @@ export function discountedMaking(type, originalScaled, discount) {
 }
 
 /**
+ * ₹ discount typed on one item.
+ *  - % making:  ₹ ÷ metal value = % (4 decimals), taken off the making %   (12% − 1.9884% = 10.0116%)
+ *  - ₹/g:       ₹ ÷ net weight  = ₹ per gram, taken off the ₹/g rate        (₹450/g − ₹50/g = ₹400/g)
+ *  - fixed:     ₹ taken off the fixed making amount
+ */
+export function itemRupeeDiscount(type, originalScaled, rupeesPaise, { metalPaise, netMg }) {
+  if (!rupeesPaise) return { scaled: originalScaled, applied: false };
+  const tooBig = (what) => ({
+    scaled: 0,
+    applied: true,
+    error: `Discount ₹${formatINR(rupeesPaise)} is more than the making charge (${what})`,
+  });
+  if (type === MAKING_TYPES.PERCENT) {
+    if (!metalPaise) return { scaled: originalScaled, applied: false, error: 'Enter weight and rate before the discount' };
+    const pct = mulDivRound(rupeesPaise, PERCENT_DIVISOR, metalPaise);
+    if (pct > originalScaled) return tooBig(`${formatPercent(originalScaled)}%`);
+    return { scaled: originalScaled - pct, applied: true, pctScaled: pct, note: `₹${formatINR(rupeesPaise)} = ${formatPercent(pct)}%` };
+  }
+  if (type === MAKING_TYPES.PER_GRAM) {
+    if (!netMg) return { scaled: originalScaled, applied: false, error: 'Enter the weight before the discount' };
+    const perGram = mulDivRound(rupeesPaise, MG_PER_GRAM, netMg);
+    if (perGram > originalScaled) return tooBig(`₹${formatINR(originalScaled)}/g`);
+    return { scaled: originalScaled - perGram, applied: true, note: `₹${formatINR(rupeesPaise)} = ₹${formatINR(perGram)}/g` };
+  }
+  if (rupeesPaise > originalScaled) return tooBig(`₹${formatINR(originalScaled)}`);
+  return { scaled: originalScaled - rupeesPaise, applied: true, note: `₹${formatINR(rupeesPaise)}` };
+}
+
+/**
  * Calculate one jewellery line.
  * Returns integers plus a human-readable breakdown and per-field errors.
  */
@@ -196,8 +225,24 @@ export function calculateItem(item, discount) {
   const metalPaise = mulDivRound(safeNet, Math.max(ratePaise, 0), MG_PER_GRAM);
   const makingScale = item.makingType === MAKING_TYPES.PERCENT ? SCALE.PERCENT : SCALE.MONEY;
   const makingOriginalScaled = Math.max(toScaled(item.makingValue, makingScale), 0);
-  const disc = discountedMaking(item.makingType, makingOriginalScaled, discount);
-  if (disc.error) errors.makingValue = disc.error;
+  // Discount: ₹ typed on the item (preferred), else an invoice-level discount saved on older invoices.
+  const itemDiscountEntered = String(item.discountRupees ?? '').trim() !== '';
+  let disc;
+  let itemDiscountRupeesPaise = 0;
+  if (itemDiscountEntered) {
+    const inputError = rupeeInputError(item.discountRupees);
+    itemDiscountRupeesPaise = inputError ? 0 : Math.max(toScaled(cleanRupeeInput(item.discountRupees), SCALE.MONEY), 0);
+    if (inputError) errors.discountRupees = inputError;
+    disc = itemRupeeDiscount(item.makingType, makingOriginalScaled, itemDiscountRupeesPaise, { metalPaise, netMg: safeNet });
+    if (disc.error) errors.discountRupees = disc.error;
+  } else {
+    disc = discountedMaking(item.makingType, makingOriginalScaled, discount);
+    if (disc.error) errors.makingValue = disc.error;
+    if (disc.applied && discount) {
+      const v = formatPercent(toScaled(discount.value, SCALE.PERCENT));
+      disc.note = discount.mode === DISCOUNT_MODES.PERCENT_OF ? `${v}% of it` : `${v}%`;
+    }
+  }
   const makingScaled = Math.max(disc.scaled, 0);
   const makingCtx = { metalPaise, netMg: safeNet };
   const makingOriginalPaise = Math.max(makingFromScaled(item.makingType, makingOriginalScaled, makingCtx), 0);
@@ -219,9 +264,7 @@ export function calculateItem(item, discount) {
   breakdown.push(`Metal value = ${formatWeight(safeNet)} g × ₹${formatINR(ratePaise)}/g = ₹${formatINR(metalPaise)}`);
   const showMaking = (scaled) =>
     item.makingType === MAKING_TYPES.PERCENT ? `${formatPercent(scaled)}%` : `₹${formatINR(scaled)}${item.makingType === MAKING_TYPES.PER_GRAM ? '/g' : ''}`;
-  const discountNote = disc.applied
-    ? ` (${showMaking(makingOriginalScaled)} − ${discount.mode === DISCOUNT_MODES.PERCENT_OF ? `${formatPercent(toScaled(discount.value, SCALE.PERCENT))}% of it` : `${formatPercent(toScaled(discount.value, SCALE.PERCENT))}%`} discount)`
-    : '';
+  const discountNote = disc.applied ? ` (${showMaking(makingOriginalScaled)} − ${disc.note} discount)` : '';
   if (item.makingType === MAKING_TYPES.PERCENT) {
     breakdown.push(`Making = ${showMaking(makingScaled)}${discountNote} of ₹${formatINR(metalPaise)} = ₹${formatINR(makingPaise)}`);
   } else if (item.makingType === MAKING_TYPES.PER_GRAM) {
@@ -259,6 +302,8 @@ export function calculateItem(item, discount) {
     makingPaise,
     makingDiscountPaise,
     discountSkipped: !!disc.skipped,
+    discountRupeesPaise: itemDiscountRupeesPaise, // ₹ typed on this item
+    discountPctScaled: disc.pctScaled || 0, // ₹ converted to % off making (% making only)
     additionalPaise,
     totalPaise,
     errors,
@@ -425,7 +470,7 @@ export function calculateInvoice(items, taxConfig, taxMode, oldMetal, discount) 
     makingDiscountPaise,
     discountMode: discount?.mode || DISCOUNT_MODES.RUPEES,
     discountScaled: Number.isFinite(discountValue) && discountValue > 0 ? discountValue : 0, // % taken off making
-    discountRupeesPaise, // ₹ amount as entered (₹ mode)
+    discountRupeesPaise: discountRupeesPaise + lines.reduce((a, l) => a + (l.discountRupeesPaise || 0), 0), // ₹ entered
     discountBasePaise, // metal value of %-making items the ₹ is divided by
     discountErrors,
     additionalPaise,

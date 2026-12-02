@@ -346,3 +346,40 @@ test('₹ discount input accepts ₹ / Rs / commas and explains bad entries', as
   assert.equal(inv.discountScaled, 20000); // ₹2,000 on ₹1,00,000 = 2%
   assert.equal(inv.valid, true);
 });
+
+test('₹ discount typed on the item updates that item\'s making immediately', () => {
+  // % making: ₹3,000 on ₹1,50,876 metal = 1.9884%  -> 12% becomes 10.0116%
+  const pct = calculateItem(item({ grossWt: '11.880', rate: '12700', makingType: 'percent', makingValue: '12', discountRupees: '3000' }));
+  assert.equal(pct.discountPctScaled, 19884);
+  assert.equal(pct.makingScaled, 100116);
+  assert.equal(pct.makingPaise, 1510510);
+  assert.equal(pct.discountRupeesPaise, 300000);
+  assert.ok(Math.abs(pct.makingDiscountPaise - 300000) <= 5);
+  assert.equal(pct.valid, true);
+
+  // ₹/g making: ₹412.50 on 8.250 g = ₹50/g  -> ₹450/g becomes ₹400/g
+  const pg = calculateItem(item({ grossWt: '8.250', rate: '7000', makingType: 'perGram', makingValue: '450', discountRupees: '412.50' }));
+  assert.equal(pg.makingScaled, 40000);
+  assert.equal(pg.makingPaise, 330000);
+  assert.equal(pg.makingDiscountPaise, 41250);
+
+  // fixed making: ₹1,500 - ₹200 = ₹1,300
+  const fx = calculateItem(item({ makingType: 'fixed', makingValue: '1500', discountRupees: 'Rs. 200' }));
+  assert.equal(fx.makingPaise, 130000);
+
+  // too big / bad input
+  assert.ok(calculateItem(item({ grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '2', discountRupees: '5000' })).errors.discountRupees);
+  assert.ok(calculateItem(item({ makingValue: '10', discountRupees: '2%' })).errors.discountRupees);
+});
+
+test('per-item discounts add up in invoice totals and GST is on the reduced value', () => {
+  const a = item({ id: 'a', grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '12', discountRupees: '2000' });
+  const b = item({ id: 'b', grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '10' });
+  const inv = calculateInvoice([a, b], TAX, 'intra');
+  assert.equal(inv.lines[0].makingScaled, 100000); // 12% -> 10%
+  assert.equal(inv.lines[1].makingScaled, 100000); // untouched
+  assert.equal(inv.makingDiscountPaise, 200000);
+  assert.equal(inv.discountRupeesPaise, 200000);
+  assert.equal(inv.itemsTotalPaise, 2 * (10000000 + 1000000));
+  assert.equal(inv.cgstPaise, mulDivRound(inv.taxablePaise, 15000, 1000000));
+});

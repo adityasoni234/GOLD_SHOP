@@ -84,7 +84,7 @@ export default function CreateInvoice() {
   const computed = useMemo(() => computeForm(form, taxConfig, shopStateCode), [form, taxConfig, shopStateCode]);
   // Same bill without the making discount — to show the customer's total saving incl. GST.
   const undiscounted = useMemo(
-    () => (computed.makingDiscountPaise > 0 ? computeForm({ ...form, discount: null }, taxConfig, shopStateCode) : null),
+    () => (computed.makingDiscountPaise > 0 ? computeForm({ ...form, discount: null, items: form.items.map((it) => ({ ...it, discountRupees: '' })) }, taxConfig, shopStateCode) : null),
     [computed.makingDiscountPaise, form, taxConfig, shopStateCode],
   );
   const errors = useMemo(() => validateInvoice(form, computed, { invoices }), [form, computed, invoices]);
@@ -409,13 +409,17 @@ export default function CreateInvoice() {
             </div>
           </div>
 
-          <DiscountSection
-            discount={form.discount || emptyDiscount()}
-            setDiscount={(fn) => setForm((f) => ({ ...f, discount: fn(f.discount || emptyDiscount()) }))}
-            items={form.items}
-            lines={computed.lines}
-            computed={computed}
-          />
+          {/* Discount is now typed on each item next to Making. This section only shows for
+              older invoices saved with an invoice-level discount, so they can be read or cleared. */}
+          {String(form.discount?.value ?? '').trim() !== '' && (
+            <DiscountSection
+              discount={form.discount}
+              setDiscount={(fn) => setForm((f) => ({ ...f, discount: fn(f.discount || emptyDiscount()) }))}
+              items={form.items}
+              lines={computed.lines}
+              computed={computed}
+            />
+          )}
 
           <OldMetalSection
             oldMetal={form.oldMetal || emptyOldMetal()}

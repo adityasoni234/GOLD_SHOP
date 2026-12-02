@@ -7,6 +7,9 @@ import { formatScaled, toScaled, SCALE } from '../../utils/decimal.js';
 import { formatDateTime } from '../../utils/dateUtils.js';
 import { purityInfo, puritiesFor, autoDescription } from './formUtils.js';
 
+const showMakingValue = (type, scaled) =>
+  type === 'percent' ? `${formatPercent(scaled)}%` : `₹${formatINR(scaled).replace(/\.00$/, '')}${type === 'perGram' ? '/g' : ''}`;
+
 /** One jewellery line of the invoice form. */
 export default function ItemRow({ index, item, line, settings, products, getTodayRate, onChange, onRemove, onDuplicate, canRemove, showErrors }) {
   const [showBreakdown, setShowBreakdown] = useState(false);
@@ -213,11 +216,33 @@ export default function ItemRow({ index, item, line, settings, products, getToda
           </div>
           <span className="rate-hint">
             {line.makingDiscountPaise > 0 ? (
-              <span style={{ color: 'var(--success)' }}>
-                → {item.makingType === 'percent' ? `${formatPercent(line.makingScaled)}%` : `₹${formatINR(line.makingScaled)}${item.makingType === 'perGram' ? '/g' : ''}`} after discount = ₹{formatINR(line.makingPaise)}
+              <span className="making-on-bill">
+                On bill: <b>{showMakingValue(item.makingType, line.makingScaled)}</b> = ₹{formatINR(line.makingPaise)}
               </span>
             ) : (
               <>= ₹{formatINR(line.makingPaise)}</>
+            )}
+          </span>
+        </div>
+        <div className="field">
+          <label>Discount ₹</label>
+          <input
+            className={`input num ${err.discountRupees || line.errors.discountRupees ? 'invalid' : ''}`}
+            inputMode="decimal"
+            placeholder="e.g. 3000"
+            value={item.discountRupees || ''}
+            onChange={(e) => set({ discountRupees: e.target.value })}
+            title="Discount in rupees. It is converted to a % and taken off the making charge."
+          />
+          <span className="rate-hint">
+            {line.errors.discountRupees ? (
+              <span style={{ color: 'var(--danger)' }}>{line.errors.discountRupees}</span>
+            ) : line.makingDiscountPaise > 0 ? (
+              <span style={{ color: 'var(--success)' }}>
+                {item.makingType === 'percent' ? `= ${formatPercent(line.discountPctScaled)}% off making` : `= −₹${formatINR(line.makingDiscountPaise)} making`}
+              </span>
+            ) : (
+              'Off the making charge'
             )}
           </span>
         </div>
