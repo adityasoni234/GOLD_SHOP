@@ -39,6 +39,14 @@ The printed invoice is a fixed 210 × 297 mm canvas built to match the reference
 If your printer shifts the page, open *Settings → Invoice & print → Print alignment test* and adjust the top/left offsets.
 One invoice holds up to **14 items** so it always fits on one page.
 
+## Discount on making charges
+
+On the invoice form, enter a **Discount %** and choose how it applies:
+- **% off making rate**: 12% making with a 2% discount becomes **10%**. This applies to items with % making.
+- **% of making charge**: 10% off 12% making becomes **10.80%**, and ₹450/g becomes ₹405/g. This applies to every making type.
+
+The discount comes off the making charge **before GST**, and the bill's Making column prints the updated value directly.
+
 ## Old gold / old silver
 
 On the invoice form, enter the old gold or silver taken from the customer (**Cut off**) or added to the bill (**Add on**): particulars, Gross Wt, Less Wt, Touch % and Rate.

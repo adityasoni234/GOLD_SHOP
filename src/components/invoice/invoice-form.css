@@ -68,3 +68,9 @@
   .old-metal-grid { grid-template-columns: 2fr repeat(7, minmax(0, 1fr)); }
   .old-metal-grid .desc { grid-column: auto; }
 }
+
+/* making discount */
+.discount-row { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.discount-saved { margin-left: auto; padding-bottom: 8px; color: var(--success); font-variant-numeric: tabular-nums; }
+.discount-preview { border: 1px dashed var(--border); border-radius: var(--radius); background: #fbfaf6; padding: 8px 10px; font-size: 12.5px; }
+.discount-preview > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }

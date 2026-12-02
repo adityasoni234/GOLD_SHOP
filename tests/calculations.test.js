@@ -263,3 +263,42 @@ test('old gold with all parameters: gross - less = net, touch % gives fine weigh
   const bad = calculateOldMetal({ gold: { grossWt: '5', lessWt: '6', touch: '120', rate: '100' }, silver: {} });
   assert.equal(bad.errors.length, 2);
 });
+
+test('making discount in % points: 12% - 2% = 10% on the bill, GST on discounted value', () => {
+  const it = item({ grossWt: '11.880', rate: '12700', makingType: 'percent', makingValue: '12' });
+  const r = calculateItem(it, { mode: 'points', value: '2' });
+  assert.equal(r.metalPaise, 15087600); // 1,50,876.00
+  assert.equal(r.makingScaled, 100000); // 10.0000 %
+  assert.equal(r.makingOriginalPaise, 1810512); // 18,105.12 at 12%
+  assert.equal(r.makingPaise, 1508760); // 15,087.60 at 10%
+  assert.equal(r.makingDiscountPaise, 301752); // 3,017.52 saved
+  const inv = calculateInvoice([it], TAX, 'intra', null, { mode: 'points', value: '2' });
+  assert.equal(inv.itemsTotalPaise, 15087600 + 1508760);
+  assert.equal(inv.cgstPaise, mulDivRound(inv.taxablePaise, 15000, 1000000));
+  assert.equal(inv.makingDiscountPaise, 301752);
+  assert.equal(inv.valid, true);
+});
+
+test('making discount as % of making: 10% off 12% = 10.80%; per-gram making reduced too', () => {
+  const pct = calculateItem(item({ grossWt: '11.880', rate: '12700', makingType: 'percent', makingValue: '12' }), { mode: 'percentOf', value: '10' });
+  assert.equal(pct.makingScaled, 108000); // 10.80 %
+  assert.equal(pct.makingPaise, 1629461); // 1,50,876 x 10.8% = 16,294.608 -> 16,294.61
+  const pg = calculateItem(item({ grossWt: '8.250', rate: '7000', makingType: 'perGram', makingValue: '450' }), { mode: 'percentOf', value: '10' });
+  assert.equal(pg.makingScaled, 40500); // ₹405/g
+  assert.equal(pg.makingPaise, 334125); // 8.25 x 405 = 3,341.25
+  assert.equal(pg.makingDiscountPaise, 371250 - 334125);
+});
+
+test('making discount edge cases', () => {
+  // % points cannot apply to ₹/g making: left unchanged and flagged
+  const pg = calculateItem(item({ grossWt: '5', makingType: 'perGram', makingValue: '450' }), { mode: 'points', value: '2' });
+  assert.equal(pg.makingDiscountPaise, 0);
+  assert.equal(pg.discountSkipped, true);
+  // discount larger than the making %
+  const big = calculateItem(item({ makingType: 'percent', makingValue: '1.5' }), { mode: 'points', value: '2' });
+  assert.ok(big.errors.makingValue);
+  // invalid discount value
+  const inv = calculateInvoice([item({ makingValue: '10' })], TAX, 'intra', null, { mode: 'percentOf', value: '150' });
+  assert.equal(inv.discountErrors.length, 1);
+  assert.equal(inv.valid, false);
+});

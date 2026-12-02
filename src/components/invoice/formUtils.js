@@ -2,7 +2,7 @@ import { uid } from '../../utils/misc.js';
 import { todayISO } from '../../utils/dateUtils.js';
 import { EMPTY_CUSTOMER } from '../../services/customerService.js';
 import { INVOICE_STATUS } from '../../constants/index.js';
-import { emptyOldMetal } from '../../utils/calculations.js';
+import { emptyOldMetal, emptyDiscount } from '../../utils/calculations.js';
 
 export function purityInfo(settings, label) {
   return settings.jewellery.purities.find((p) => p.label === label);
@@ -61,6 +61,7 @@ export function emptyForm(settings, getTodayRate) {
     ewayBillDateTime: '',
     notes: '',
     oldMetal: emptyOldMetal(),
+    discount: emptyDiscount(),
     items: [emptyItem(settings, getTodayRate)],
   };
 }
@@ -81,6 +82,7 @@ export function formFromInvoice(invoice, { duplicate = false } = {}) {
     ewayBillDateTime: duplicate ? '' : invoice.ewayBillDateTime || '',
     notes: invoice.notes || '',
     oldMetal: { ...emptyOldMetal(), ...(invoice.oldMetal || {}) },
+    discount: { ...emptyDiscount(), ...(invoice.discount || {}) },
     items: invoice.items.map((it) => ({ ...it, id: duplicate ? uid('itm_') : it.id })),
   };
   return base;

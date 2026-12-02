@@ -45,6 +45,7 @@ export function validateInvoice(form, computed, { invoices = [] } = {}) {
   });
   computed.taxErrors?.forEach((e) => errors.push(e));
   computed.oldMetalErrors?.forEach((e) => errors.push(e));
+  computed.discountErrors?.forEach((e) => errors.push(e));
   if (computed.grossPaise < 0)
     errors.push('Old gold/silver value is more than the bill. Reduce the old metal amount (settle the difference separately).');
 

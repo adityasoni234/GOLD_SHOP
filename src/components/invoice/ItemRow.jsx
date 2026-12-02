@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Copy, Trash2, Calculator } from 'lucide-react';
 import { JEWELLERY_CATEGORIES, METALS } from '../../constants/index.js';
 import { MAKING_TYPES } from '../../utils/calculations.js';
-import { formatINR, formatWeight } from '../../utils/currency.js';
+import { formatINR, formatWeight, formatPercent } from '../../utils/currency.js';
 import { formatScaled, toScaled, SCALE } from '../../utils/decimal.js';
 import { formatDateTime } from '../../utils/dateUtils.js';
 import { purityInfo, puritiesFor, autoDescription } from './formUtils.js';
@@ -211,7 +211,15 @@ export default function ItemRow({ index, item, line, settings, products, getToda
             </select>
             <input className={`input num ${err.makingValue ? 'invalid' : ''}`} inputMode="decimal" value={item.makingValue} onChange={(e) => set({ makingValue: e.target.value })} />
           </div>
-          <span className="rate-hint">= ₹{formatINR(line.makingPaise)}</span>
+          <span className="rate-hint">
+            {line.makingDiscountPaise > 0 ? (
+              <span style={{ color: 'var(--success)' }}>
+                → {item.makingType === 'percent' ? `${formatPercent(line.makingScaled)}%` : `₹${formatINR(line.makingScaled)}${item.makingType === 'perGram' ? '/g' : ''}`} after discount = ₹{formatINR(line.makingPaise)}
+              </span>
+            ) : (
+              <>= ₹{formatINR(line.makingPaise)}</>
+            )}
+          </span>
         </div>
         <div className="field">
           <label>Col. St &amp; Ot. Chg.</label>

@@ -27,13 +27,16 @@ const HEAD_MM = ITEM_HEAD_MM;
 const ROW_MM = ITEM_ROW_MM;
 const FOOT_MM = ITEM_FOOT_MM;
 
+/** Making column text — the value after any making discount (older invoices fall back to the item's value). */
 function makingText(item, line) {
-  if (item.makingType === 'percent') {
-    const v = toScaled(item.makingValue, SCALE.PERCENT);
+  const type = line.makingType || item.makingType;
+  const hasScaled = Number.isFinite(line.makingScaled);
+  if (type === 'percent') {
+    const v = hasScaled ? line.makingScaled : toScaled(item.makingValue, SCALE.PERCENT);
     return v ? `${formatPercent(v)}%` : '';
   }
-  if (item.makingType === 'perGram') {
-    const v = toScaled(item.makingValue, SCALE.MONEY);
+  if (type === 'perGram') {
+    const v = hasScaled ? line.makingScaled : toScaled(item.makingValue, SCALE.MONEY);
     return v ? `${formatINR(v).replace(/\.00$/, '')}/g` : '';
   }
   return line.makingPaise ? formatINR(line.makingPaise) : '';

@@ -13,7 +13,8 @@ import TotalsPanel from '../components/invoice/TotalsPanel.jsx';
 import FinalizeDialog from '../components/invoice/FinalizeDialog.jsx';
 import PaymentEntries from '../components/payments/PaymentEntries.jsx';
 import OldMetalSection from '../components/invoice/OldMetalSection.jsx';
-import { emptyOldMetal } from '../utils/calculations.js';
+import DiscountSection from '../components/invoice/DiscountSection.jsx';
+import { emptyOldMetal, emptyDiscount } from '../utils/calculations.js';
 import A4Preview from '../invoice/A4Preview.jsx';
 import { emptyForm, emptyItem, formFromInvoice } from '../components/invoice/formUtils.js';
 import { buildRecord, computeForm } from '../services/invoiceService.js';
@@ -55,7 +56,7 @@ export default function CreateInvoice() {
       if (src) return { form: formFromInvoice(src, { duplicate: true }), payments: [] };
     }
     const saved = !id && loadWorkingCopy();
-    if (saved?.form?.items?.length) return { ...saved, form: { oldMetal: emptyOldMetal(), ...saved.form }, restored: true };
+    if (saved?.form?.items?.length) return { ...saved, form: { oldMetal: emptyOldMetal(), discount: emptyDiscount(), ...saved.form }, restored: true };
     return { form: emptyForm(settings, getTodayRate), payments: [] };
   });
   const [form, setForm] = useState(initial.form);
@@ -402,6 +403,14 @@ export default function CreateInvoice() {
               )}
             </div>
           </div>
+
+          <DiscountSection
+            discount={form.discount || emptyDiscount()}
+            setDiscount={(fn) => setForm((f) => ({ ...f, discount: fn(f.discount || emptyDiscount()) }))}
+            items={form.items}
+            lines={computed.lines}
+            makingDiscountPaise={computed.makingDiscountPaise}
+          />
 
           <OldMetalSection
             oldMetal={form.oldMetal || emptyOldMetal()}

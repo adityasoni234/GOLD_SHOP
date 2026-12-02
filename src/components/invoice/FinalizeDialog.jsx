@@ -59,6 +59,9 @@ export default function FinalizeDialog({ form, computed, payments, nextNumber, m
         </div>
         <div className="grid cols-2">
           <div className="kv">
+            {t.makingDiscountPaise > 0 && (
+              <><dt>Making discount (already deducted)</dt><dd className="right num" style={{ color: 'var(--success)' }}>−₹{formatINR(t.makingDiscountPaise)}</dd></>
+            )}
             <dt>Total Amount</dt><dd className="right num">₹{formatINR(t.itemsTotalPaise)}</dd>
             {intra ? (
               <>

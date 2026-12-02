@@ -14,6 +14,9 @@ export default function TotalsPanel({ computed, paidPaise = 0 }) {
         <div className="line sub"><span>Gross / net weight</span><span>{formatWeight(t.grossMg)} / {formatWeight(t.netMg)} g</span></div>
         <div className="line sub"><span>Metal value</span><span>₹{formatINR(t.metalPaise)}</span></div>
         <div className="line sub"><span>Making charges</span><span>₹{formatINR(t.makingPaise)}</span></div>
+        {t.makingDiscountPaise > 0 && (
+          <div className="line sub" style={{ color: 'var(--success)' }}><span>incl. making discount</span><span>−₹{formatINR(t.makingDiscountPaise)}</span></div>
+        )}
         <div className="line sub"><span>Additional charges</span><span>₹{formatINR(t.additionalPaise)}</span></div>
         <div className="line strong"><span>Total Amount</span><span>₹{formatINR(t.itemsTotalPaise)}</span></div>
         {t.taxablePaise !== t.itemsTotalPaise && (

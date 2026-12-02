@@ -42,7 +42,7 @@ export function shopSnapshot(settings) {
 /** Compute everything for a form using a given tax config. */
 export function computeForm(form, taxConfig, shopStateCode) {
   const taxMode = determineTaxMode(shopStateCode, form.placeOfSupplyCode, form.taxModeOverride);
-  return calculateInvoice(form.items, taxConfig, taxMode, form.oldMetal);
+  return calculateInvoice(form.items, taxConfig, taxMode, form.oldMetal, form.discount);
 }
 
 function slimLines(lines) {
@@ -74,6 +74,7 @@ export function buildRecord(form, { settings, existing = null, status }) {
     ewayBillDateTime: form.ewayBillDateTime || '',
     notes: form.notes || '',
     oldMetal: form.oldMetal || null,
+    discount: form.discount || null,
     items: form.items,
     lines: slimLines(lines),
     totals,
