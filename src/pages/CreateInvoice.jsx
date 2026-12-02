@@ -82,6 +82,11 @@ export default function CreateInvoice() {
   const taxConfig = revising ? existing.taxConfig : settings.tax;
   const shopStateCode = revising ? existing.shop.business.stateCode : settings.business.stateCode;
   const computed = useMemo(() => computeForm(form, taxConfig, shopStateCode), [form, taxConfig, shopStateCode]);
+  // Same bill without the making discount — to show the customer's total saving incl. GST.
+  const undiscounted = useMemo(
+    () => (computed.makingDiscountPaise > 0 ? computeForm({ ...form, discount: null }, taxConfig, shopStateCode) : null),
+    [computed.makingDiscountPaise, form, taxConfig, shopStateCode],
+  );
   const errors = useMemo(() => validateInvoice(form, computed, { invoices }), [form, computed, invoices]);
 
   const payments = useMemo(
@@ -453,7 +458,7 @@ export default function CreateInvoice() {
         </div>
 
         <aside className="inv-side">
-          <TotalsPanel computed={computed} paidPaise={mode === 'revise' ? 0 : paidPaise} />
+          <TotalsPanel computed={computed} undiscounted={undiscounted} paidPaise={mode === 'revise' ? 0 : paidPaise} />
           <button className="btn btn-primary btn-lg" onClick={requestFinalize} disabled={busy}>
             <CheckCircle2 size={16} /> {mode === 'revise' ? 'Save revision' : 'Save & finalize invoice'}
           </button>

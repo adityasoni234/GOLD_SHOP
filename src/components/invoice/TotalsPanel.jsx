@@ -2,7 +2,7 @@ import { formatINR, formatWeight, formatPercent } from '../../utils/currency.js'
 import { amountToIndianWords } from '../../utils/numberToWords.js';
 
 /** Live calculation summary shown beside the invoice form. */
-export default function TotalsPanel({ computed, paidPaise = 0 }) {
+export default function TotalsPanel({ computed, undiscounted = null, paidPaise = 0 }) {
   const t = computed;
   const intra = t.taxMode !== 'inter';
   const balance = Math.max(t.grossPaise - paidPaise, 0);
@@ -13,9 +13,23 @@ export default function TotalsPanel({ computed, paidPaise = 0 }) {
         <div className="line sub"><span>Items / pieces</span><span>{t.lines.length} / {t.pieces}</span></div>
         <div className="line sub"><span>Gross / net weight</span><span>{formatWeight(t.grossMg)} / {formatWeight(t.netMg)} g</span></div>
         <div className="line sub"><span>Metal value</span><span>₹{formatINR(t.metalPaise)}</span></div>
-        <div className="line sub"><span>Making charges</span><span>₹{formatINR(t.makingPaise)}</span></div>
-        {t.makingDiscountPaise > 0 && (
-          <div className="line sub" style={{ color: 'var(--success)' }}><span>incl. making discount</span><span>−₹{formatINR(t.makingDiscountPaise)}</span></div>
+        {t.makingDiscountPaise > 0 ? (
+          <>
+            <div className="line sub"><span>Making charges (before discount)</span><span>₹{formatINR(t.makingPaise + t.makingDiscountPaise)}</span></div>
+            <div className="line discount-line">
+              <span>
+                Discount
+                <small>
+                  {t.discountRupeesPaise ? `₹${formatINR(t.discountRupeesPaise)} = ` : ''}
+                  {formatPercent(t.discountScaled)}% off making
+                </small>
+              </span>
+              <span>−₹{formatINR(t.makingDiscountPaise)}</span>
+            </div>
+            <div className="line sub"><span>Making charges (after discount)</span><span>₹{formatINR(t.makingPaise)}</span></div>
+          </>
+        ) : (
+          <div className="line sub"><span>Making charges</span><span>₹{formatINR(t.makingPaise)}</span></div>
         )}
         <div className="line sub"><span>Additional charges</span><span>₹{formatINR(t.additionalPaise)}</span></div>
         <div className="line strong"><span>Total Amount</span><span>₹{formatINR(t.itemsTotalPaise)}</span></div>
@@ -39,6 +53,15 @@ export default function TotalsPanel({ computed, paidPaise = 0 }) {
         <div className="line"><span>Round Off</span><span>{formatINR(t.roundOffPaise)}</span></div>
         <div className="line grand"><span>Gross Amount</span><span>{formatINR(t.grossPaise, { symbol: true })}</span></div>
         <div className="words">{amountToIndianWords(t.grossPaise)}</div>
+        {undiscounted && t.makingDiscountPaise > 0 && (
+          <div className="saving-box">
+            <div className="spread"><span>Without discount</span><span className="num">₹{formatINR(undiscounted.grossPaise)}</span></div>
+            <div className="spread strong"><span>Customer saves (incl. GST)</span><span className="num">₹{formatINR(undiscounted.grossPaise - t.grossPaise)}</span></div>
+            <div className="small">
+              Making −₹{formatINR(t.makingDiscountPaise)} · GST −₹{formatINR(undiscounted.totalTaxPaise - t.totalTaxPaise)}
+            </div>
+          </div>
+        )}
         {paidPaise > 0 && (
           <>
             <div className="divider" />

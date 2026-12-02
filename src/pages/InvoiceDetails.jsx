@@ -13,7 +13,7 @@ import A4Preview from '../invoice/A4Preview.jsx';
 import PrintPortal from '../invoice/PrintPortal.jsx';
 import { printInvoice } from '../invoice/printInvoice.js';
 import { listAuditLogs } from '../services/auditService.js';
-import { formatINR } from '../utils/currency.js';
+import { formatINR, formatPercent } from '../utils/currency.js';
 import { formatDate, formatDateTime } from '../utils/dateUtils.js';
 import { INVOICE_STATUS } from '../constants/index.js';
 
@@ -201,6 +201,12 @@ export default function InvoiceDetails() {
                   </div>
                 ))}
                 <div className="divider" />
+                {t.makingDiscountPaise > 0 && (
+                  <div className="num" style={{ color: 'var(--success)' }}>
+                    Making discount: −₹{formatINR(t.makingDiscountPaise)}
+                    {t.discountScaled ? ` (${t.discountRupeesPaise ? `₹${formatINR(t.discountRupeesPaise)} = ` : ''}${formatPercent(t.discountScaled)}% off making)` : ''} — already deducted from making
+                  </div>
+                )}
                 <div className="num">
                   Total ₹{formatINR(t.itemsTotalPaise)} + GST ₹{formatINR(t.totalTaxPaise)}{t.adjustmentPaise ? ` ${t.adjustmentPaise < 0 ? '−' : '+'} old gold/silver ₹${formatINR(Math.abs(t.adjustmentPaise))}` : ''} + round-off {formatINR(t.roundOffPaise)} = <b>₹{formatINR(t.grossPaise)}</b>
                 </div>
