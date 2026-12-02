@@ -145,6 +145,34 @@ async function main() {
       console.log(`${ok ? 'PASS' : 'FAIL'}  PDF export ${inv.id.padEnd(13)} pages=${pages}  ${Math.round(pdf.length / 1024)} KB  ${file}`);
     }
 
+    // Daily backup: every invoice of the day in ONE pdf named with the full date
+    {
+      await go(`${APP}/`);
+      const { result } = await c.send('Runtime.evaluate', {
+        awaitPromise: true,
+        returnByValue: true,
+        expression: `(async () => {
+          const { createDailyBackupPdf } = await import('/src/invoice/invoicePdf.js');
+          const { DEFAULT_SETTINGS } = await import('/src/services/settingsService.js');
+          const invoices = Object.values(JSON.parse(localStorage.getItem('abs-billing:v1:invoices')));
+          const payments = [{ id: 'p1', invoiceId: 'inv_one', date: '2026-11-23', mode: 'Cash', amountPaise: 5000000 },
+                            { id: 'p2', invoiceId: 'inv_max', date: '2026-11-23', mode: 'UPI', amountPaise: 2500000 }];
+          const { file, invoiceCount } = await createDailyBackupPdf({ invoices, payments, date: '2026-11-23', settings: DEFAULT_SETTINGS });
+          const buf = new Uint8Array(await file.arrayBuffer());
+          let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          return { name: file.name, invoiceCount, b64: btoa(bin) };
+        })()`,
+      });
+      const v = result.value;
+      const pdf = Buffer.from(v.b64, 'base64');
+      const file = join(OUT, `daily-${v.name}`);
+      writeFileSync(file, pdf);
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+      const ok = v.name === '23 November 2026.pdf' && pages === v.invoiceCount + 1;
+      if (!ok) failures += 1;
+      console.log(`${ok ? 'PASS' : 'FAIL'}  Daily backup "${v.name}"  invoices=${v.invoiceCount}  pages=${pages}  ${Math.round(pdf.length / 1024)} KB  ${file}`);
+    }
+
     c.close();
     if (failures) process.exitCode = 1;
   } finally {

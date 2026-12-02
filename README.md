@@ -45,6 +45,12 @@ On the invoice form, enter the old gold or silver taken from the customer (**Cut
 Net Wt = Gross − Less. With a Touch %, Fine Wt = Net × Touch % and the rate is per gram of fine metal; without it, the rate is per gram of net weight. You can also type the amount directly.
 The full details print in a table at the end of the bill, and the amount is applied **after GST**: it changes the amount payable, never the taxable value.
 
+## Daily backup
+
+Click **Daily backup** in the top bar to download all of today's invoices as **one PDF**, named with the full date (e.g. `02 December 2026.pdf`).
+Page 1 summarises the day: invoice list, totals, GST, old gold/silver, gold and silver weight sold, and payments by mode. Every invoice then follows on its own A4 page, exactly as printed.
+Drafts are left out; cancelled invoices are included (stamped CANCELLED) and excluded from the totals.
+
 ## WhatsApp
 
 - **Send bill on WhatsApp** (invoice page, All Invoices rows, after saving, and offered automatically after printing) creates the A4 bill as a PDF and sends it with a thank-you message (editable in *Settings → Invoice & print*).

@@ -318,3 +318,50 @@
     break-inside: avoid;
   }
 }
+
+/* =====================================================================
+   Daily backup summary page (first page(s) of the daily backup PDF)
+   ===================================================================== */
+.sum-page .sum-frame {
+  position: absolute;
+  inset: 10mm 9mm;
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+}
+.sum-header { text-align: center; color: var(--inv-blue); border-bottom: 0.3mm solid var(--inv-line); padding-bottom: 2.5mm; }
+.sum-sub { font-size: 7.4pt; margin-top: 0.8mm; }
+.sum-titlebar { display: flex; justify-content: space-between; align-items: flex-end; }
+.sum-title { font-size: 13pt; font-weight: 700; letter-spacing: 0.06em; color: var(--inv-ink); }
+.sum-date { font-size: 10pt; margin-top: 1mm; }
+.sum-meta { text-align: right; font-size: 7pt; color: #555; line-height: 1.5; }
+.sum-stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.25mm solid var(--inv-line); }
+.sum-stats > div { padding: 2mm 2.5mm; border-right: 0.2mm solid var(--inv-line-soft); border-bottom: 0.2mm solid var(--inv-line-soft); display: flex; flex-direction: column; gap: 0.6mm; }
+.sum-stats > div:nth-child(4n) { border-right: none; }
+.sum-stats > div:nth-last-child(-n + 4) { border-bottom: none; }
+.sum-stats span { font-size: 6.4pt; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+.sum-stats b { font-size: 10pt; font-variant-numeric: tabular-nums; }
+.sum-stats small { font-size: 6.4pt; color: #666; }
+.sum-stats .hl { background: #f6efe2; }
+.sum-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 7pt; }
+.sum-table th { font-size: 6.3pt; font-weight: 700; text-align: right; padding: 1.2mm 1mm; border-top: 0.25mm solid var(--inv-line); border-bottom: 0.25mm solid var(--inv-line); background: #f4f1ea; }
+.sum-table td { height: 5.5mm; padding: 0 1mm; text-align: right; border-bottom: 0.15mm solid #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sum-table th:nth-child(1), .sum-table td:nth-child(1) { width: 6mm; }
+.sum-table th:nth-child(2), .sum-table td:nth-child(2) { width: 13mm; }
+.sum-table th:nth-child(3), .sum-table td:nth-child(3) { width: 38mm; }
+.sum-table th:nth-child(11), .sum-table td:nth-child(11) { width: 18mm; }
+.sum-table .l { text-align: left; }
+.sum-table .c { text-align: center; }
+.sum-table .b { font-weight: 700; }
+.sum-table td small { color: #666; font-size: 6pt; }
+.sum-table tr.cancelled td { color: #a93a2f; text-decoration: line-through; }
+.sum-table tr.cancelled td:last-child { text-decoration: none; font-weight: 700; }
+.sum-table tfoot td { font-weight: 700; border-top: 0.3mm solid var(--inv-line); border-bottom: 0.3mm solid var(--inv-line); background: #f4f1ea; height: 6mm; }
+.sum-section-title { font-size: 8pt; font-weight: 700; margin-bottom: 1.5mm; }
+.sum-muted { font-size: 7.4pt; color: #666; }
+.sum-modes { display: flex; flex-wrap: nowrap; border: 0.25mm solid var(--inv-line); }
+.sum-modes > div { padding: 1.6mm 3mm; border-right: 0.2mm solid var(--inv-line-soft); display: flex; flex-direction: column; font-size: 7pt; }
+.sum-modes span { color: #555; font-size: 6.4pt; }
+.sum-modes b { font-size: 9pt; font-variant-numeric: tabular-nums; }
+.sum-modes .hl { background: #f6efe2; margin-left: auto; border-right: none; border-left: 0.2mm solid var(--inv-line-soft); text-align: right; }
+.sum-foot { margin-top: auto; font-size: 6.4pt; color: #777; text-align: center; border-top: 0.2mm solid #ccc; padding-top: 1.5mm; }

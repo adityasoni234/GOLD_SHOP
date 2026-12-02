@@ -13,9 +13,9 @@ const COLS = [
   { key: 'desc', label: ['Description'], w: 48 },
   { key: 'pc', label: ['PC'], w: 6 },
   { key: 'purity', label: ['Purity'], w: 10 },
-  { key: 'net', label: ['Net', 'Wt'], w: 14 },
   { key: 'grs', label: ['Grs', 'Wt'], w: 14 },
   { key: 'stone', label: ['Stone', 'Wt'], w: 11 },
+  { key: 'net', label: ['Net', 'Wt'], w: 14 },
   { key: 'rate', label: ['Rate'], w: 15 },
   { key: 'making', label: ['Making'], w: 12 },
   { key: 'addl', label: ['Col.St &', 'Ot.Chg.'], w: 12 },
@@ -159,9 +159,9 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
                     </td>
                     <td className="c">{ln.pieces}</td>
                     <td className="c">{it.fineness}</td>
-                    <td className="n">{formatWeight(ln.netMg)}</td>
                     <td className="n">{formatWeight(ln.grossMg)}</td>
                     <td className="n">{ln.stoneMg ? formatWeight(ln.stoneMg) : ''}</td>
+                    <td className="n">{formatWeight(ln.netMg)}</td>
                     <td className="n">{formatINR(ln.ratePaise)}</td>
                     <td className="n">{makingText(it, ln)}</td>
                     <td className="n">{formatINR(ln.additionalPaise, { blankZero: true })}</td>
@@ -179,9 +179,9 @@ export default function PrintableInvoice({ invoice, print = {}, logoDataUrl = ''
                 <td className="c">Total</td>
                 <td className="c">{t.pieces}</td>
                 <td />
-                <td className="n">{formatWeight(t.netMg)}</td>
                 <td className="n">{formatWeight(t.grossMg)}</td>
                 <td className="n">{t.stoneMg ? formatWeight(t.stoneMg) : ''}</td>
+                <td className="n">{formatWeight(t.netMg)}</td>
                 <td /><td /><td />
                 <td className="n">{formatINR(t.itemsTotalPaise)}</td>
               </tr>

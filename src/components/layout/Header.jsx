@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Search, Menu, AlertTriangle, Coins, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatDate, todayISO } from '../../utils/dateUtils.js';
+import DailyBackupButton from './DailyBackupButton.jsx';
 import { INVOICE_STATUS } from '../../constants/index.js';
 
 export default function Header({ onMenu }) {
@@ -46,6 +47,7 @@ export default function Header({ onMenu }) {
           onChange={(e) => setQ(e.target.value)}
         />
       </form>
+      <DailyBackupButton />
       <div className="notif">
         <button className="btn btn-ghost btn-icon" onClick={() => setOpen((o) => !o)} aria-label="Notifications">
           <Bell size={18} />
