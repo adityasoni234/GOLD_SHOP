@@ -332,3 +332,17 @@ test('₹ discount: one % across all %-making items; ₹/g items untouched; too-
   const noPct = calculateInvoice([c], TAX, 'intra', null, { mode: 'rupees', value: '100' });
   assert.equal(noPct.discountErrors.length, 1);
 });
+
+test('₹ discount input accepts ₹ / Rs / commas and explains bad entries', async () => {
+  const { cleanRupeeInput, rupeeInputError } = await import('../src/utils/calculations.js');
+  for (const v of ['3000', '3,000', '₹3000', '₹ 3,000', 'Rs. 3000', 'rs 3000', '3000 rs', 'INR 3000', '3000.50'])
+    assert.equal(rupeeInputError(v), '', v);
+  assert.equal(cleanRupeeInput('Rs. 3,000.50'), '3000.50');
+  assert.match(rupeeInputError('2%'), /not %/);
+  assert.match(rupeeInputError('three thousand'), /digits/);
+  assert.equal(rupeeInputError(''), '');
+  const it = item({ grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '12' });
+  const inv = calculateInvoice([it], TAX, 'intra', null, { mode: 'rupees', value: '₹2,000' });
+  assert.equal(inv.discountScaled, 20000); // ₹2,000 on ₹1,00,000 = 2%
+  assert.equal(inv.valid, true);
+});

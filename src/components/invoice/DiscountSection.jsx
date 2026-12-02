@@ -1,5 +1,5 @@
 import { BadgePercent } from 'lucide-react';
-import { DISCOUNT_MODES, MAKING_TYPES, emptyDiscount } from '../../utils/calculations.js';
+import { DISCOUNT_MODES, MAKING_TYPES, emptyDiscount, rupeeInputError } from '../../utils/calculations.js';
 import { formatINR, formatPercent } from '../../utils/currency.js';
 
 const showMaking = (type, scaled) =>
@@ -16,6 +16,7 @@ export default function DiscountSection({ discount, setDiscount, items, lines, c
   const legacy = discount.mode && discount.mode !== DISCOUNT_MODES.RUPEES && String(discount.value ?? '').trim() !== '';
   const active = String(discount.value ?? '').trim() !== '';
   const pct = computed.discountScaled;
+  const inputError = rupeeInputError(discount.value);
 
   return (
     <div className="card">
@@ -36,12 +37,13 @@ export default function DiscountSection({ discount, setDiscount, items, lines, c
             <div className="field" style={{ maxWidth: 200 }}>
               <label>Discount ₹</label>
               <input
-                className="input num"
+                className={`input num ${inputError ? 'invalid' : ''}`}
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder="e.g. 3000"
                 value={discount.value}
                 onChange={(e) => setDiscount((d) => ({ ...d, mode: DISCOUNT_MODES.RUPEES, value: e.target.value }))}
               />
+              {inputError ? <span className="field-error">{inputError}</span> : <span className="field-hint">Digits only, e.g. 3000</span>}
             </div>
             <div className="discount-conv">
               {active && pct > 0 ? (

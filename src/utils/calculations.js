@@ -96,8 +96,27 @@ export const emptyDiscount = () => ({ mode: DISCOUNT_MODES.RUPEES, value: '' });
  * giving one percentage (4 decimals) that is subtracted from each of those items' making %.
  *   e.g. ₹3,000 on ₹1,50,876 gold value = 1.9884%  ->  12% making prints as 10.0116%
  */
+/** Accept "3000", "3,000", "₹3000", "Rs. 3000", "3000 rs", "INR 3000" — returns the plain number text. */
+export function cleanRupeeInput(value) {
+  return String(value ?? '')
+    .replace(/₹|\b(?:rs|inr|rupees?)\b\.?/gi, '')
+    .replace(/[\s,]/g, '')
+    .replace(/^\.(?=\d)/, '0.');
+}
+
+/** Explains what's wrong with a ₹ discount entry, or '' when it is fine/empty. */
+export function rupeeInputError(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  if (raw.includes('%')) return 'Enter the discount in rupees, not %. Example: 3000';
+  const v = parseScaled(cleanRupeeInput(raw), SCALE.MONEY);
+  if (!Number.isFinite(v)) return 'Type only the rupee amount in digits. Example: 3000 or 3000.50';
+  if (v < 0) return 'Discount cannot be negative.';
+  return '';
+}
+
 export function rupeeDiscountToPercent(items, discountValue) {
-  const rupeesPaise = parseScaled(discountValue, SCALE.MONEY);
+  const rupeesPaise = parseScaled(cleanRupeeInput(discountValue), SCALE.MONEY);
   if (!Number.isFinite(rupeesPaise) || rupeesPaise <= 0) return { percentScaled: 0, rupeesPaise: 0, basePaise: 0 };
   const basePaise = (items || []).reduce((acc, it) => {
     if (it.makingType !== MAKING_TYPES.PERCENT) return acc;
@@ -349,8 +368,8 @@ export function calculateInvoice(items, taxConfig, taxMode, oldMetal, discount) 
   let discountValue = 0;
   if (discount?.mode === DISCOUNT_MODES.RUPEES || !discount?.mode) {
     // ₹ entered -> one % taken off every %-making item's making rate
-    const raw = parseScaled(discount?.value, SCALE.MONEY);
-    if (entered && !(raw >= 0)) discountErrors.push('Making discount must be a valid ₹ amount.');
+    const inputError = rupeeInputError(discount?.value);
+    if (inputError) discountErrors.push(`Making discount: ${inputError}`);
     const conv = rupeeDiscountToPercent(items, discount?.value);
     if (conv.error) discountErrors.push(conv.error);
     discountRupeesPaise = conv.rupeesPaise;
