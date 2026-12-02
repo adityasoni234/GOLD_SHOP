@@ -302,3 +302,33 @@ test('making discount edge cases', () => {
   assert.equal(inv.discountErrors.length, 1);
   assert.equal(inv.valid, false);
 });
+
+test('₹ making discount converts to a % of metal value and is taken off the making %', () => {
+  const it = item({ grossWt: '11.880', rate: '12700', makingType: 'percent', makingValue: '12' });
+  const inv = calculateInvoice([it], TAX, 'intra', null, { mode: 'rupees', value: '3000' });
+  // ₹3,000 / ₹1,50,876 = 1.98839...% -> 1.9884%
+  assert.equal(inv.discountScaled, 19884);
+  assert.equal(inv.lines[0].makingScaled, 100116); // bill prints 10.0116%
+  assert.equal(inv.lines[0].makingPaise, 1510510); // 1,50,876 x 10.0116% = 15,105.1016 -> 15,105.10
+  assert.equal(inv.makingDiscountPaise, 1810512 - 1510510); // ₹3,000.02 — within paise of ₹3,000
+  assert.ok(Math.abs(inv.makingDiscountPaise - 300000) <= 5);
+  assert.equal(inv.discountRupeesPaise, 300000);
+  assert.equal(inv.valid, true);
+});
+
+test('₹ discount: one % across all %-making items; ₹/g items untouched; too-large discount rejected', () => {
+  const a = item({ id: 'a', grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '12' }); // metal 1,00,000
+  const b = item({ id: 'b', grossWt: '10', rate: '10000', makingType: 'percent', makingValue: '8' }); // metal 1,00,000
+  const c = item({ id: 'c', grossWt: '5', rate: '10000', makingType: 'perGram', makingValue: '500' });
+  const inv = calculateInvoice([a, b, c], TAX, 'intra', null, { mode: 'rupees', value: '4000' });
+  assert.equal(inv.discountScaled, 20000); // 4,000 / 2,00,000 = 2%
+  assert.equal(inv.lines[0].makingScaled, 100000); // 12% -> 10%
+  assert.equal(inv.lines[1].makingScaled, 60000); // 8% -> 6%
+  assert.equal(inv.lines[2].makingDiscountPaise, 0); // ₹/g making not changed
+  assert.equal(inv.makingDiscountPaise, 400000); // exactly ₹4,000
+
+  const tooBig = calculateInvoice([b], TAX, 'intra', null, { mode: 'rupees', value: '9000' }); // 9% > 8% making
+  assert.equal(tooBig.valid, false);
+  const noPct = calculateInvoice([c], TAX, 'intra', null, { mode: 'rupees', value: '100' });
+  assert.equal(noPct.discountErrors.length, 1);
+});

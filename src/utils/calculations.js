@@ -12,7 +12,7 @@
  * Rounding to paise happens once per component (metal, making, additional).
  */
 
-import { mulDivRound, toScaled, parseScaled, SCALE, PERCENT_DIVISOR } from './decimal.js';
+import { mulDivRound, toScaled, parseScaled, formatScaled, SCALE, PERCENT_DIVISOR } from './decimal.js';
 import { formatINR, formatWeight, formatPercent } from './currency.js';
 import { calculateGST } from './gstCalculations.js';
 
@@ -83,11 +83,30 @@ export function calculateAdditional(type, value, { netMg, pieces }) {
 }
 
 export const DISCOUNT_MODES = Object.freeze({
-  POINTS: 'points', // 12% making - 2% discount = 10%
-  PERCENT_OF: 'percentOf', // 10% off a 12% making charge = 10.80%
+  RUPEES: 'rupees', // ₹ amount, converted to a % of metal value and taken off the making % (used by the form)
+  POINTS: 'points', // 12% making - 2% discount = 10%  (kept for invoices saved with it)
+  PERCENT_OF: 'percentOf', // 10% off a 12% making charge = 10.80%  (kept for invoices saved with it)
 });
 
-export const emptyDiscount = () => ({ mode: DISCOUNT_MODES.POINTS, value: '' });
+export const emptyDiscount = () => ({ mode: DISCOUNT_MODES.RUPEES, value: '' });
+
+/**
+ * ₹ discount -> making-% reduction.
+ * The rupee amount is divided by the metal value of all items charged with % making,
+ * giving one percentage (4 decimals) that is subtracted from each of those items' making %.
+ *   e.g. ₹3,000 on ₹1,50,876 gold value = 1.9884%  ->  12% making prints as 10.0116%
+ */
+export function rupeeDiscountToPercent(items, discountValue) {
+  const rupeesPaise = parseScaled(discountValue, SCALE.MONEY);
+  if (!Number.isFinite(rupeesPaise) || rupeesPaise <= 0) return { percentScaled: 0, rupeesPaise: 0, basePaise: 0 };
+  const basePaise = (items || []).reduce((acc, it) => {
+    if (it.makingType !== MAKING_TYPES.PERCENT) return acc;
+    const netMg = Math.max(resolveNetWeight(it), 0);
+    return acc + mulDivRound(netMg, Math.max(toScaled(it.rate, SCALE.MONEY), 0), MG_PER_GRAM);
+  }, 0);
+  if (!basePaise) return { percentScaled: 0, rupeesPaise, basePaise, error: 'A ₹ making discount needs at least one item with % making and a metal value.' };
+  return { percentScaled: mulDivRound(rupeesPaise, PERCENT_DIVISOR, basePaise), rupeesPaise, basePaise };
+}
 
 /** Making value (scaled: % at SCALE.PERCENT, money in paise) -> making charge in paise. */
 function makingFromScaled(type, scaled, { metalPaise, netMg }) {
@@ -322,12 +341,28 @@ export function calculateOldMetal(oldMetal) {
  * @param discount   optional making-charge discount { mode, value } (applied before GST)
  */
 export function calculateInvoice(items, taxConfig, taxMode, oldMetal, discount) {
-  const lines = (items || []).map((it) => calculateItem(it, discount));
-  const discountValue = parseScaled(discount?.value, SCALE.PERCENT);
-  const discountErrors =
-    String(discount?.value ?? '').trim() !== '' && !(discountValue >= 0 && discountValue <= 100 * 10 ** SCALE.PERCENT)
-      ? ['Making discount must be a percentage between 0 and 100.']
-      : [];
+  const discountErrors = [];
+  const entered = String(discount?.value ?? '').trim() !== '';
+  let itemDiscount = discount;
+  let discountRupeesPaise = 0;
+  let discountBasePaise = 0;
+  let discountValue = 0;
+  if (discount?.mode === DISCOUNT_MODES.RUPEES || !discount?.mode) {
+    // ₹ entered -> one % taken off every %-making item's making rate
+    const raw = parseScaled(discount?.value, SCALE.MONEY);
+    if (entered && !(raw >= 0)) discountErrors.push('Making discount must be a valid ₹ amount.');
+    const conv = rupeeDiscountToPercent(items, discount?.value);
+    if (conv.error) discountErrors.push(conv.error);
+    discountRupeesPaise = conv.rupeesPaise;
+    discountBasePaise = conv.basePaise;
+    discountValue = conv.percentScaled;
+    itemDiscount = { mode: DISCOUNT_MODES.POINTS, value: conv.percentScaled ? formatScaled(conv.percentScaled, SCALE.PERCENT) : '' };
+  } else {
+    discountValue = parseScaled(discount?.value, SCALE.PERCENT);
+    if (entered && !(discountValue >= 0 && discountValue <= 100 * 10 ** SCALE.PERCENT))
+      discountErrors.push('Making discount must be a percentage between 0 and 100.');
+  }
+  const lines = (items || []).map((it) => calculateItem(it, itemDiscount));
   const sum = (key) => lines.reduce((acc, l) => acc + l[key], 0);
   const sumMetal = (metal, key) =>
     lines.reduce((acc, l, i) => (items[i].metal === metal ? acc + l[key] : acc), 0);
@@ -369,8 +404,10 @@ export function calculateInvoice(items, taxConfig, taxMode, oldMetal, discount) 
     metalPaise,
     makingPaise,
     makingDiscountPaise,
-    discountMode: discount?.mode || DISCOUNT_MODES.POINTS,
-    discountScaled: Number.isFinite(discountValue) && discountValue > 0 ? discountValue : 0,
+    discountMode: discount?.mode || DISCOUNT_MODES.RUPEES,
+    discountScaled: Number.isFinite(discountValue) && discountValue > 0 ? discountValue : 0, // % taken off making
+    discountRupeesPaise, // ₹ amount as entered (₹ mode)
+    discountBasePaise, // metal value of %-making items the ₹ is divided by
     discountErrors,
     additionalPaise,
     itemsTotalPaise,

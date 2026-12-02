@@ -64,7 +64,7 @@ const cases = [
   invoice('inv_discount', 165, [
     item(0, { description: 'Necklace Set 22k', pcs: '3', grossWt: '11.880', stoneWt: '', huid: '00', makingType: 'percent', makingValue: '12', additionalValue: '' }),
     item(1, { makingType: 'perGram', makingValue: '450' }),
-  ], { discount: { mode: 'percentOf', value: '10' } }),
+  ], { discount: { mode: 'rupees', value: '3000' } }),
   invoice('inv_max', 159, Array.from({ length: 14 }, (_, i) => item(i))),
   invoice('inv_igst', 160, [item(0), item(1, { metal: 'Silver', purity: 'Silver 925', fineness: '92.50', description: 'Silver Payal', rate: '95', grossWt: '120.500' })], {
     placeOfSupply: 'Gujarat', placeOfSupplyCode: '24', customer: { name: 'TEST GUJARAT CUSTOMER', phone: '', address: 'CG Road', city: 'Ahmedabad', state: 'Gujarat', stateCode: '24', pin: '', gstin: '24ABCDE1234F1Z5', panAadhaar: '' },

@@ -409,7 +409,7 @@ export default function CreateInvoice() {
             setDiscount={(fn) => setForm((f) => ({ ...f, discount: fn(f.discount || emptyDiscount()) }))}
             items={form.items}
             lines={computed.lines}
-            makingDiscountPaise={computed.makingDiscountPaise}
+            computed={computed}
           />
 
           <OldMetalSection
